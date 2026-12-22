@@ -29,7 +29,7 @@ const useFeaturedCityListings = (cities: readonly string[]) => {
             .eq('is_approved', true)
             .eq('property_type', 'shortstay')
             .or(buildCityLocationFilter([city]))
-            .order('created_at', { ascending: false })
+            .order('price', { ascending: true })
             .limit(2);
 
           let result = await buildQuery(PUBLIC_LISTING_SELECT);

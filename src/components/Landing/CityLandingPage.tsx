@@ -9,6 +9,7 @@ const cityImages: Record<string, string> = {
   lagos: 'https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg?auto=compress&cs=tinysrgb&w=1400',
   abuja: 'https://images.pexels.com/photos/1642125/pexels-photo-1642125.jpeg?auto=compress&cs=tinysrgb&w=1400',
   enugu: 'https://images.pexels.com/photos/7031601/pexels-photo-7031601.jpeg?auto=compress&cs=tinysrgb&w=1400',
+  calabar: 'https://images.pexels.com/photos/5353361/pexels-photo-5353361.jpeg?auto=compress&cs=tinysrgb&w=1400',
 };
 
 interface CityContent {
@@ -25,6 +26,27 @@ interface CityContent {
 }
 
 const cityContent: Record<string, CityContent> = {
+  calabar: {
+    name: 'Calabar',
+    title: 'Short Stay Apartments in Calabar — Comfortable, Direct, Flexible',
+    headline: 'Settle into Calabar with ease.',
+    description: 'Find quality short stay apartments in Calabar with flexible nightly and weekly rates. Compare listings and contact hosts directly on FindShelta.',
+    intro: 'Comfortable furnished stays for holidays, work trips, family visits, and weekends in Cross River.',
+    cta: 'Browse Calabar stays',
+    keywords: ['short stay apartments Calabar', 'Calabar short let', 'serviced apartment Calabar', 'furnished apartments Calabar'],
+    benefits: ['Approved listings', 'Flexible stays', 'Direct host contact', 'Clear pricing'],
+    neighbourhoods: [
+      { name: 'State Housing', description: 'A convenient residential base with access to many parts of the city.' },
+      { name: 'Ekorinim', description: 'A connected neighbourhood suited to work trips and longer visits.' },
+      { name: 'Marian', description: 'A lively area close to restaurants, shops, and everyday essentials.' },
+      { name: 'Diamond Hill', description: 'A central option for guests who want easy movement around Calabar.' },
+    ],
+    faqs: [
+      { question: 'How much is a short stay apartment in Calabar?', answer: 'Prices depend on the location, apartment size, and amenities. Each listing shows its current nightly rate before you contact the host.' },
+      { question: 'Can I book a Calabar stay for a weekend?', answer: 'Minimum stays vary by host. Open a listing and contact the host directly to confirm your dates.' },
+      { question: 'Do I need an agent to book?', answer: 'You can browse FindShelta without an agent and contact the listing host directly after creating your free account.' },
+    ],
+  },
   enugu: {
     name: 'Enugu',
     title: 'Short Stay Apartments in Enugu — Book Without an Agent',

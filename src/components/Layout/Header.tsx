@@ -94,6 +94,8 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick, showMenuButton = false }) 
               {user && <NotificationCenter />}
             </div>
 
+            {!user && <Link to="/login" className="brand-button inline-flex min-h-10 items-center px-4 text-sm font-extrabold">Sign in</Link>}
+
             {user && (
                 <div className="relative">
                   <button

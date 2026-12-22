@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { User } from '../types';
 import type { User as SupabaseAuthUser } from '@supabase/supabase-js';
+import { getSafeNextPath, OAUTH_RETURN_KEY } from '../lib/authNavigation';
+import { getReferralCode } from '../lib/referrals';
 
 interface RegistrationResult {
   success: boolean;
@@ -17,7 +19,8 @@ interface AgentRegistrationData {
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, password: string, role: 'agent' | 'home_seeker') => Promise<RegistrationResult>;
+  signInWithGoogle: (nextPath?: string) => Promise<boolean>;
+  register: (name: string, email: string, password: string, role: 'agent' | 'home_seeker', nextPath?: string) => Promise<RegistrationResult>;
   registerAgent: (agentData: AgentRegistrationData) => Promise<RegistrationResult>;
   resendVerificationEmail: (email: string) => Promise<boolean>;
   resetPassword: (email: string) => Promise<boolean>;
@@ -37,7 +40,12 @@ const getPublicSiteUrl = () => {
 };
 
 const getPasswordResetRedirectUrl = () => new URL('/reset-password', getPublicSiteUrl()).toString();
-const getEmailVerificationRedirectUrl = () => new URL('/verify-email', getPublicSiteUrl()).toString();
+const getEmailVerificationRedirectUrl = (nextPath?: string) => {
+  const url = new URL('/verify-email', getPublicSiteUrl());
+  if (nextPath) url.searchParams.set('next', getSafeNextPath(nextPath));
+  return url.toString();
+};
+const getOAuthRedirectUrl = () => new URL('/auth/callback', getPublicSiteUrl()).toString();
 
 const isVerifiedAuthUser = (authUser: SupabaseAuthUser) => Boolean(authUser.email_confirmed_at || authUser.confirmed_at);
 
@@ -184,7 +192,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (name: string, email: string, password: string, role: 'agent' | 'home_seeker'): Promise<RegistrationResult> => {
+  const signInWithGoogle = async (nextPath = '/dashboard'): Promise<boolean> => {
+    try {
+      window.sessionStorage.setItem(OAUTH_RETURN_KEY, getSafeNextPath(nextPath));
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: getOAuthRedirectUrl(),
+          queryParams: { access_type: 'offline', prompt: 'consent' },
+        },
+      });
+      if (error) {
+        console.error('Google sign in failed:', error.message);
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error('Google sign in error:', error);
+      return false;
+    }
+  };
+
+  const register = async (name: string, email: string, password: string, role: 'agent' | 'home_seeker', nextPath?: string): Promise<RegistrationResult> => {
     if (role === 'agent') {
       console.error('Agents must register through AgentRegistrationForm');
       return { success: false, requiresEmailVerification: false };
@@ -195,8 +224,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email,
         password,
         options: {
-          data: { name, role },
-          emailRedirectTo: getEmailVerificationRedirectUrl(),
+          data: { name, role, referral_code: getReferralCode() },
+          emailRedirectTo: getEmailVerificationRedirectUrl(nextPath),
         }
       });
 
@@ -227,7 +256,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: agentData.email,
         password: agentData.password,
         options: {
-          data: { name: agentData.fullName, role: 'agent' },
+          data: { name: agentData.fullName, role: 'agent', referral_code: getReferralCode() },
           emailRedirectTo: getEmailVerificationRedirectUrl(),
         }
       });
@@ -358,7 +387,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, registerAgent, resendVerificationEmail, resetPassword, updatePassword, updateWhatsappNumber, logout, refreshAgentStatus, loading, agentStatus }}>
+    <AuthContext.Provider value={{ user, login, signInWithGoogle, register, registerAgent, resendVerificationEmail, resetPassword, updatePassword, updateWhatsappNumber, logout, refreshAgentStatus, loading, agentStatus }}>
       {children}
     </AuthContext.Provider>
   );

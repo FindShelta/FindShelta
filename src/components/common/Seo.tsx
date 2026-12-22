@@ -5,6 +5,7 @@ interface SeoProps {
   description: string;
   keywords?: string[];
   canonicalPath?: string;
+  image?: string;
 }
 
 const upsertMeta = (attribute: 'name' | 'property', key: string, content: string) => {
@@ -17,7 +18,7 @@ const upsertMeta = (attribute: 'name' | 'property', key: string, content: string
   tag.content = content;
 };
 
-const Seo: React.FC<SeoProps> = ({ title, description, keywords = [], canonicalPath }) => {
+const Seo: React.FC<SeoProps> = ({ title, description, keywords = [], canonicalPath, image }) => {
   useEffect(() => {
     document.title = title;
 
@@ -28,6 +29,12 @@ const Seo: React.FC<SeoProps> = ({ title, description, keywords = [], canonicalP
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
+
+    if (image) {
+      upsertMeta('property', 'og:image', image);
+      upsertMeta('property', 'og:image:alt', title);
+      upsertMeta('name', 'twitter:image', image);
+    }
 
     if (keywords.length > 0) {
       upsertMeta('name', 'keywords', keywords.join(', '));
@@ -44,7 +51,7 @@ const Seo: React.FC<SeoProps> = ({ title, description, keywords = [], canonicalP
       canonical.href = canonicalUrl;
       upsertMeta('property', 'og:url', canonicalUrl);
     }
-  }, [canonicalPath, description, keywords, title]);
+  }, [canonicalPath, description, image, keywords, title]);
 
   return null;
 };

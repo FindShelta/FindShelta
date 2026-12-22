@@ -3,6 +3,8 @@ import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, LockKeyhol
 import { useAuth } from '../../contexts/AuthContext';
 import AuthShell from './AuthShell';
 import ForgotPassword from './ForgotPassword';
+import GoogleButton from './GoogleButton';
+import { getSafeNextPath } from '../../lib/authNavigation';
 
 interface LoginFormProps {
   onBack: () => void;
@@ -17,7 +19,19 @@ const LoginForm: React.FC<LoginFormProps> = ({ onBack, onSwitchToRegister }) => 
   const [resendingVerification, setResendingVerification] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const { login, resendVerificationEmail } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const { login, signInWithGoogle, resendVerificationEmail } = useAuth();
+  const nextPath = getSafeNextPath(new URLSearchParams(window.location.search).get('next'));
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    setError('');
+    const started = await signInWithGoogle(nextPath);
+    if (!started) {
+      setError('Google sign-in could not be started. Please try again.');
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -74,6 +88,9 @@ const LoginForm: React.FC<LoginFormProps> = ({ onBack, onSwitchToRegister }) => 
           <span>{error}</span>
         </div>
       )}
+
+      <GoogleButton onClick={handleGoogleSignIn} loading={googleLoading} />
+      <div className="my-6 flex items-center gap-4 text-xs font-bold uppercase tracking-[0.12em] text-[color:var(--text-muted)]"><span className="h-px flex-1 bg-[color:var(--border)]" /> Or use email <span className="h-px flex-1 bg-[color:var(--border)]" /></div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>

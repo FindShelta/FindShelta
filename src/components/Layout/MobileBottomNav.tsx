@@ -1,4 +1,4 @@
-import { Building2, Home, MapPin, UserRound } from 'lucide-react';
+import { Building2, Home, MapPin } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 const MobileBottomNav: React.FC = () => {
@@ -12,7 +12,7 @@ const MobileBottomNav: React.FC = () => {
     { label: 'Lagos', href: '/short-stay-lagos', icon: Building2, active: location.pathname === '/short-stay-lagos' },
     { label: 'Abuja', href: '/short-stay-abuja', icon: MapPin, active: location.pathname === '/short-stay-abuja' },
     { label: 'Enugu', href: '/short-stay-enugu', icon: MapPin, active: location.pathname === '/short-stay-enugu' },
-    { label: 'Account', href: '/login', icon: UserRound, active: false },
+    { label: 'Calabar', href: '/short-stay-calabar', icon: MapPin, active: location.pathname === '/short-stay-calabar' },
   ];
 
   return (

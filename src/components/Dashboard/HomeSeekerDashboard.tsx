@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Property } from '../../types';
 import { useComparison } from '../../contexts/ComparisonContext';
 import { useAlerts } from '../../contexts/AlertContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
 import { publicSupabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 import Header from '../Layout/Header';
 import PropertyComparison from '../Properties/PropertyComparison';
 import CreateAlertModal from '../Alerts/CreateAlertModal';
@@ -16,7 +18,7 @@ import MapSearch from '../Search/MapSearch';
 import AliExpressCard from '../Properties/AliExpressCard';
 import PropertyDetailsModal from '../Properties/PropertyDetailsModal';
 import usePerformance from '../../hooks/usePerformance';
-import { Search, Filter, Heart, X, Scale, Bell, Bookmark, Map, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { Search, Filter, Heart, X, Scale, Bell, Bookmark, Map, RefreshCw } from 'lucide-react';
 import { AVAILABLE_CITIES } from '../../lib/cities';
 import { ListingRow, listingMatchesAvailableCity, mapListingToProperty, PUBLIC_LISTING_FEED_SELECT, PUBLIC_LISTING_LEGACY_FEED_SELECT } from '../../lib/listings';
 
@@ -32,8 +34,6 @@ type SavedDashboardFilters = {
   searchQuery?: string;
   filters?: Partial<DashboardFilters>;
 };
-
-const ITEMS_PER_PAGE = 8;
 
 const HomeSeekerDashboard: React.FC = () => {
   usePerformance('HomeSeekerDashboard');
@@ -53,7 +53,8 @@ const HomeSeekerDashboard: React.FC = () => {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [page, setPage] = useState(1);
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { comparisonList, addToComparison, isInComparison } = useComparison();
   const { alerts } = useAlerts();
   const { favorites, addToFavorites, removeFromFavorites, isFavorite, savedSearches } = useFavorites();
@@ -83,7 +84,7 @@ const HomeSeekerDashboard: React.FC = () => {
         .select(PUBLIC_LISTING_FEED_SELECT)
         .eq('is_approved', true)
         .eq('property_type', 'shortstay')
-        .order('created_at', { ascending: false })
+        .order('price', { ascending: true })
         .abortSignal(requestController.signal);
 
       // Keep the deployed app working while the cover-image migration is being
@@ -94,7 +95,7 @@ const HomeSeekerDashboard: React.FC = () => {
           .select(PUBLIC_LISTING_LEGACY_FEED_SELECT)
           .eq('is_approved', true)
           .eq('property_type', 'shortstay')
-          .order('created_at', { ascending: false })
+          .order('price', { ascending: true })
           .abortSignal(requestController.signal);
 
         data = legacyResult.data;
@@ -163,22 +164,14 @@ const HomeSeekerDashboard: React.FC = () => {
   };
 
   const filteredProperties = getFilteredProperties();
-  const totalPages = Math.max(1, Math.ceil(filteredProperties.length / ITEMS_PER_PAGE));
-  const paginatedProperties = filteredProperties.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const citySections = AVAILABLE_CITIES.map((city) => ({
+    city,
+    properties: filteredProperties
+      .filter((property) => property.city === city)
+      .sort((a, b) => a.price - b.price),
+  }));
   const activeFilterCount = Object.values(filters).filter((value) => value.trim()).length;
   const activeAlertCount = alerts.filter((alert) => alert.is_active).length;
-
-  useEffect(() => {
-    setPage(1);
-  }, [searchQuery, filters.minPrice, filters.maxPrice, filters.bedrooms, filters.bathrooms, filters.location]);
-
-  const changePage = (nextPage: number) => {
-    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
-    setPage(nextPage);
-    window.requestAnimationFrame(() => {
-      document.getElementById('dashboard-listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -196,6 +189,10 @@ const HomeSeekerDashboard: React.FC = () => {
   };
 
   const handleBookmarkToggle = (propertyId: string) => {
+    if (!user) {
+      navigate('/register?next=%2Fdashboard&action=save');
+      return;
+    }
     if (isFavorite(propertyId)) {
       removeFromFavorites(propertyId);
     } else {
@@ -261,7 +258,7 @@ const HomeSeekerDashboard: React.FC = () => {
 
           <div className="mt-2 flex items-center justify-end gap-1 border-t border-[color:var(--border)] pt-2">
             <button type="button" title="Map" onClick={() => setShowMapSearch((current) => !current)} className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${showMapSearch ? 'bg-[color:var(--brand-strong)] text-white' : 'text-[color:var(--text-muted)] hover:bg-[color:var(--surface-strong)] hover:text-[color:var(--text)]'}`} aria-label="Map search" aria-pressed={showMapSearch}><Map className="h-4 w-4" /></button>
-            <button type="button" title="Wishlist" onClick={() => setShowFavorites((current) => !current)} className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${showFavorites ? 'bg-[color:var(--brand-strong)] text-white' : 'text-[color:var(--text-muted)] hover:bg-[color:var(--surface-strong)] hover:text-[color:var(--text)]'}`} aria-label={`Wishlist, ${favorites.size} items`} aria-pressed={showFavorites}><Heart className="h-4 w-4" /></button>
+            <button type="button" title="Wishlist" onClick={() => user ? setShowFavorites((current) => !current) : navigate('/register?next=%2Fdashboard&action=save')} className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${showFavorites ? 'bg-[color:var(--brand-strong)] text-white' : 'text-[color:var(--text-muted)] hover:bg-[color:var(--surface-strong)] hover:text-[color:var(--text)]'}`} aria-label={`Wishlist, ${favorites.size} items`} aria-pressed={showFavorites}><Heart className="h-4 w-4" /></button>
             <button type="button" title="Alerts" onClick={() => setShowAlerts((current) => !current)} className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${showAlerts ? 'bg-[color:var(--brand-strong)] text-white' : 'text-[color:var(--text-muted)] hover:bg-[color:var(--surface-strong)] hover:text-[color:var(--text)]'}`} aria-label={`Alerts, ${activeAlertCount} active`} aria-pressed={showAlerts}><Bell className="h-4 w-4" /></button>
             <button type="button" title="Saved searches" onClick={() => setShowSavedSearches((current) => !current)} className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${showSavedSearches ? 'bg-[color:var(--brand-strong)] text-white' : 'text-[color:var(--text-muted)] hover:bg-[color:var(--surface-strong)] hover:text-[color:var(--text)]'}`} aria-label={`Saved searches, ${savedSearches.length} saved`} aria-pressed={showSavedSearches}><Bookmark className="h-4 w-4" /></button>
           </div>
@@ -432,9 +429,9 @@ const HomeSeekerDashboard: React.FC = () => {
 
       {/* Properties Grid */}
       <div id="dashboard-listings" className="section-shell scroll-mt-24 py-4 sm:py-6 lg:py-8">
-        <div className="mb-5 flex items-end justify-between">
+        <div className="mb-8 flex items-end justify-between">
           <h2 className="text-2xl font-bold tracking-[-0.03em] text-[color:var(--text)] sm:text-3xl">
-            Available stays
+            Finds by city
           </h2>
           <p className="text-xs font-bold uppercase tracking-[0.1em] text-[color:var(--text-muted)] sm:text-sm">{filteredProperties.length} results</p>
         </div>
@@ -445,25 +442,42 @@ const HomeSeekerDashboard: React.FC = () => {
               <p className="text-gray-600 dark:text-gray-300">Loading properties...</p>
             </div>
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-            {paginatedProperties.map((property) => (
-              <AliExpressCard
-                key={property.id}
-                property={property}
-                onSelect={setSelectedProperty}
-                onBookmarkToggle={handleBookmarkToggle}
-                onTourClick={(prop) => {
-                  setSelectedTourProperty(prop);
-                  setShowVirtualTour(true);
-                }}
-                onCompareClick={addToComparison}
-                isFavorite={isFavorite(property.id)}
-                isInComparison={isInComparison(property.id)}
-              />
+        ) : !loadError && filteredProperties.length > 0 ? (
+          <div className="space-y-14 sm:space-y-20">
+            {citySections.map(({ city, properties: cityProperties }) => (
+              <section key={city} aria-labelledby={`city-${city.toLowerCase()}`}>
+                <div className="mb-5 flex items-end justify-between border-b border-[color:var(--border)] pb-4">
+                  <div>
+                    <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[color:var(--brand)]">Explore {city}</p>
+                    <h3 id={`city-${city.toLowerCase()}`} className="mt-1 text-3xl font-extrabold tracking-[-0.035em] text-[color:var(--text)]">{city}</h3>
+                  </div>
+                  <span className="rounded-full bg-[color:var(--surface-strong)] px-3 py-1.5 text-xs font-extrabold text-[color:var(--text-muted)]">{cityProperties.length} {cityProperties.length === 1 ? 'stay' : 'stays'}</span>
+                </div>
+                {cityProperties.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                    {cityProperties.map((property) => (
+                      <AliExpressCard
+                        key={property.id}
+                        property={property}
+                        onSelect={setSelectedProperty}
+                        onBookmarkToggle={handleBookmarkToggle}
+                        onTourClick={(prop) => {
+                          setSelectedTourProperty(prop);
+                          setShowVirtualTour(true);
+                        }}
+                        onCompareClick={addToComparison}
+                        isFavorite={isFavorite(property.id)}
+                        isInComparison={isInComparison(property.id)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-2xl border border-dashed border-[color:var(--border)] px-5 py-8 text-sm font-semibold text-[color:var(--text-muted)]">No matching stays in {city} right now.</p>
+                )}
+              </section>
             ))}
           </div>
-        )}
+        ) : null}
 
         {/* No Results */}
         {!loading && loadError && (
@@ -501,29 +515,6 @@ const HomeSeekerDashboard: React.FC = () => {
           </div>
         )}
 
-        {!loading && filteredProperties.length > 0 && totalPages > 1 && (
-          <nav className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-[color:var(--border)] pt-6" aria-label="Listing pages">
-            <button
-              type="button"
-              onClick={() => changePage(page - 1)}
-              disabled={page === 1}
-              className="ghost-button inline-flex min-h-12 items-center justify-center gap-1 rounded-xl px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40 sm:gap-2 sm:px-4"
-            >
-              <ChevronLeft className="h-4 w-4" /> Previous
-            </button>
-            <p className="text-sm font-bold text-[color:var(--text)]">
-              Page <span className="text-[color:var(--brand)]">{page}</span> of {totalPages}
-            </p>
-            <button
-              type="button"
-              onClick={() => changePage(page + 1)}
-              disabled={page === totalPages}
-              className="brand-button inline-flex min-h-12 items-center justify-center gap-1 rounded-xl px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40 sm:gap-2 sm:px-4"
-            >
-              Next <ChevronRight className="h-4 w-4" />
-            </button>
-          </nav>
-        )}
       </div>
 
       <nav className="mobile-bottom-nav md:hidden" aria-label="Dashboard navigation">
@@ -541,7 +532,7 @@ const HomeSeekerDashboard: React.FC = () => {
             <span className="mobile-bottom-nav__icon"><Search className="h-5 w-5" /></span>
             <span>Finds</span>
           </button>
-          <button type="button" onClick={() => setShowFavorites((current) => !current)} className={`mobile-bottom-nav__item ${showFavorites ? 'is-active' : ''}`}>
+          <button type="button" onClick={() => user ? setShowFavorites((current) => !current) : navigate('/register?next=%2Fdashboard&action=save')} className={`mobile-bottom-nav__item ${showFavorites ? 'is-active' : ''}`}>
             <span className="mobile-bottom-nav__icon"><Heart className="h-5 w-5" /></span>
             <span>Wishlist</span>
           </button>
@@ -615,6 +606,7 @@ const HomeSeekerDashboard: React.FC = () => {
         <PropertyDetailsModal
           property={selectedProperty}
           onClose={() => setSelectedProperty(null)}
+          onRequireAuth={!user ? () => navigate(`/register?next=${encodeURIComponent(`/listing/${selectedProperty.id}`)}&action=book`) : undefined}
           onTour={(property) => {
             setSelectedTourProperty(property);
             setShowVirtualTour(true);

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { ComparisonProvider } from './contexts/ComparisonContext';
@@ -17,6 +17,12 @@ import SubscriptionPlans from './components/Subscription/SubscriptionPlans';
 import DatabaseTest from './components/Debug/DatabaseTest';
 import SiteFooter from './components/Layout/SiteFooter';
 import MobileBottomNav from './components/Layout/MobileBottomNav';
+import PublicListingPage from './components/Properties/PublicListingPage';
+import OAuthCallback from './components/Auth/OAuthCallback';
+import { getSafeNextPath } from './lib/authNavigation';
+import { captureReferralCode } from './lib/referrals';
+import { initializeMetaPixel, trackMetaPageView } from './lib/metaPixel';
+import PartnerAgentsPage from './components/Partners/PartnerAgentsPage';
 import './utils/makeAdmin';
 
 const FullScreenLoader: React.FC<{ label?: string }> = ({ label = 'Loading...' }) => (
@@ -31,11 +37,7 @@ const FullScreenLoader: React.FC<{ label?: string }> = ({ label = 'Loading...' }
 const DashboardRoute: React.FC = () => {
   const { user } = useAuth();
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (user.role === 'agent') {
+  if (user?.role === 'agent') {
     return <AgentDashboard />;
   }
 
@@ -70,15 +72,17 @@ const LandingRoute: React.FC = () => {
 const LoginRoute: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const nextPath = getSafeNextPath(new URLSearchParams(location.search).get('next'));
 
   if (user) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={nextPath} replace />;
   }
 
   return (
     <LoginForm
       onBack={() => navigate('/')}
-      onSwitchToRegister={() => navigate('/register')}
+      onSwitchToRegister={() => navigate(`/register${location.search}`)}
     />
   );
 };
@@ -86,20 +90,24 @@ const LoginRoute: React.FC = () => {
 const RegisterRoute: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const nextPath = getSafeNextPath(new URLSearchParams(location.search).get('next'));
 
   if (user) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={nextPath} replace />;
   }
 
-  return <RegistrationFlow onBack={() => navigate('/login')} />;
+  return <RegistrationFlow onBack={() => navigate(`/login${location.search}`)} />;
 };
 
 const VerifyEmailRoute: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const nextPath = getSafeNextPath(new URLSearchParams(location.search).get('next'));
 
   return (
     <EmailVerification
-      onContinue={() => navigate('/dashboard', { replace: true })}
+      onContinue={() => navigate(nextPath, { replace: true })}
       onSignIn={() => navigate('/login', { replace: true })}
       onRegister={() => navigate('/register', { replace: true })}
     />
@@ -110,8 +118,19 @@ const NotFoundRoute: React.FC = () => <Navigate to="/" replace />;
 
 function AppRoutes() {
   const location = useLocation();
-  const isAuthRoute = ['/login', '/register', '/reset-password', '/verify-email'].includes(location.pathname);
+  const initialMetaPageViewTracked = useRef(false);
+  const isAuthRoute = ['/login', '/register', '/reset-password', '/verify-email', '/auth/callback'].includes(location.pathname);
   const isAppRoute = ['/dashboard', '/admin', '/debug'].includes(location.pathname);
+
+  useEffect(() => {
+    captureReferralCode(location.search);
+    initializeMetaPixel();
+    if (initialMetaPageViewTracked.current) {
+      trackMetaPageView();
+    } else {
+      initialMetaPageViewTracked.current = true;
+    }
+  }, [location.pathname, location.search]);
 
   return (
     <>
@@ -119,9 +138,12 @@ function AppRoutes() {
         <Routes location={location}>
           <Route path="/" element={<LandingRoute />} />
           <Route path="/short-stay-:city" element={<CityLandingPage />} />
+          <Route path="/listing/:id" element={<PublicListingPage />} />
+          <Route path="/partner-agents" element={<PartnerAgentsPage />} />
           <Route path="/login" element={<LoginRoute />} />
           <Route path="/register" element={<RegisterRoute />} />
           <Route path="/verify-email" element={<VerifyEmailRoute />} />
+          <Route path="/auth/callback" element={<OAuthCallback />} />
           <Route path="/dashboard" element={<DashboardRoute />} />
           <Route path="/admin" element={<AdminPortal />} />
           <Route path="/subscription" element={<SubscriptionPlans />} />

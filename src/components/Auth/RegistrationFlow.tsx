@@ -4,6 +4,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import AgentRegistrationForm from './AgentRegistrationForm';
 import AuthShell from './AuthShell';
 import VerificationPending from './VerificationPending';
+import GoogleButton from './GoogleButton';
+import { getSafeNextPath } from '../../lib/authNavigation';
 
 interface RegistrationFlowProps {
   onBack?: () => void;
@@ -17,7 +19,19 @@ const RegistrationFlow: React.FC<RegistrationFlowProps> = ({ onBack }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const { register } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const { register, signInWithGoogle } = useAuth();
+  const nextPath = getSafeNextPath(new URLSearchParams(window.location.search).get('next'));
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    setError('');
+    const started = await signInWithGoogle(nextPath);
+    if (!started) {
+      setError('Google sign-up could not be started. Please try again.');
+      setGoogleLoading(false);
+    }
+  };
 
   if (showAgentForm) {
     return <AgentRegistrationForm onClose={() => { setShowAgentForm(false); setSelectedRole(null); }} />;
@@ -46,7 +60,7 @@ const RegistrationFlow: React.FC<RegistrationFlowProps> = ({ onBack }) => {
     }
 
     try {
-      const result = await register(formData.name.trim(), formData.email.trim(), formData.password, selectedRole!);
+      const result = await register(formData.name.trim(), formData.email.trim(), formData.password, selectedRole!, nextPath);
       if (result.success) setCurrentStep('success');
       else setError('An account with this email may already exist. Try signing in instead.');
     } catch {
@@ -64,6 +78,9 @@ const RegistrationFlow: React.FC<RegistrationFlowProps> = ({ onBack }) => {
           <h2 className="mt-2 text-4xl font-bold leading-none tracking-[-0.045em] text-[color:var(--text)] sm:text-5xl">How will you use FindShelta?</h2>
           <p className="mt-4 text-base leading-7 text-[color:var(--text-muted)]">Choose an account type. You can start in less than a minute.</p>
         </div>
+
+        <GoogleButton onClick={handleGoogleSignIn} loading={googleLoading} />
+        <div className="my-6 flex items-center gap-4 text-xs font-bold uppercase tracking-[0.12em] text-[color:var(--text-muted)]"><span className="h-px flex-1 bg-[color:var(--border)]" /> Or choose an account type <span className="h-px flex-1 bg-[color:var(--border)]" /></div>
 
         <div className="space-y-3">
           <button type="button" onClick={() => chooseRole('home_seeker')} className="group flex w-full items-center gap-4 rounded-2xl border-2 border-[color:var(--border)] p-5 text-left transition hover:border-[color:var(--brand)] hover:bg-[color:var(--surface-strong)]">

@@ -7,6 +7,7 @@ import { formatNightlyPrice } from '../../lib/listings';
 import FindSheltaLogo from '../common/FindShelterLogo';
 import Seo from '../common/Seo';
 import InfiniteShortStayGrid from '../Properties/InfiniteShortStayGrid';
+import PartnersSection from '../Partners/PartnersSection';
 
 interface HomePageProps {
   onGetStarted: () => void;
@@ -28,7 +29,7 @@ const HomePage: React.FC<HomePageProps> = ({ onGetStarted, onSignIn, onCitySearc
   const pageTitle = import.meta.env.VITE_HOME_TITLE || 'Short Stay Apartments in Nigeria | FindShelta';
   const pageDescription =
     import.meta.env.VITE_HOME_DESCRIPTION ||
-    'Find quality short stay apartments in Lagos, Abuja, and Enugu. Browse daily or weekly stays and contact hosts directly on FindShelta.';
+    'Find quality short stay apartments in Lagos, Abuja, Enugu and Calabar. Browse daily or weekly stays and contact hosts directly on FindShelta.';
   const pageHeading = import.meta.env.VITE_HOME_H1 || 'Classy short stays across Nigeria.';
 
   useEffect(() => {
@@ -120,7 +121,7 @@ const HomePage: React.FC<HomePageProps> = ({ onGetStarted, onSignIn, onCitySearc
                 {pageHeading}
               </h1>
               <p className="hero-reveal hero-reveal-delay-1 mx-auto mt-6 max-w-2xl text-base leading-7 text-blue-100 sm:text-xl sm:leading-8">
-                Quality apartments in Lagos, Abuja, and Enugu. Compare the details that matter and speak directly with the host.
+                Quality apartments in Lagos, Abuja, Enugu and Calabar. Compare the details that matter and speak directly with the host.
               </p>
             </div>
 
@@ -139,7 +140,7 @@ const HomePage: React.FC<HomePageProps> = ({ onGetStarted, onSignIn, onCitySearc
                 <label className="relative mt-7 block min-w-0 border-2 border-slate-900 bg-white px-4 pb-2 pt-6 focus-within:border-blue-700">
                   <span className="absolute left-4 top-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Destination</span>
                   <select value={selectedCity} onChange={(event) => chooseCity(event.target.value)} className="min-w-0 max-w-full appearance-none bg-transparent pr-10 text-lg font-bold text-slate-950 outline-none">
-                    {cities.map((city) => <option key={city}>{city}, Nigeria</option>)}
+                    {cities.map((city) => <option key={city} value={city}>{city}, Nigeria</option>)}
                   </select>
                   <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-600" />
                 </label>
@@ -209,7 +210,7 @@ const HomePage: React.FC<HomePageProps> = ({ onGetStarted, onSignIn, onCitySearc
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 px-8 text-center text-slate-700">
                     <Building2 className="h-9 w-9 text-blue-700" />
                     <p className="mt-4 text-xl font-bold">No featured stays yet</p>
-                    <p className="mt-2 max-w-sm text-sm text-slate-500">{featuredError || 'New verified listings from Lagos, Abuja, and Enugu will appear here.'}</p>
+                    <p className="mt-2 max-w-sm text-sm text-slate-500">{featuredError || 'New verified listings from Lagos, Abuja, Enugu and Calabar will appear here.'}</p>
                   </div>
                 )}
               </div>
@@ -220,12 +221,12 @@ const HomePage: React.FC<HomePageProps> = ({ onGetStarted, onSignIn, onCitySearc
         <section id="stays" className="section-shell scroll-mt-24 py-16 sm:py-24">
           <div className="mb-9 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-sm font-bold uppercase tracking-[0.14em] text-[color:var(--brand)]">Available now</p>
-              <h2 className="mt-3 text-4xl font-bold tracking-[-0.04em] text-[color:var(--text)] sm:text-5xl">Find your next stay</h2>
+              <p className="text-sm font-bold uppercase tracking-[0.14em] text-[color:var(--brand)]">Available now across Nigeria</p>
+              <h2 className="mt-3 text-4xl font-bold tracking-[-0.04em] text-[color:var(--text)] sm:text-5xl">A stay for every plan.</h2>
             </div>
             <button onClick={() => onCitySearch('Lagos')} className="inline-flex items-center gap-2 text-sm font-bold text-[color:var(--brand)]">View Lagos stays <ArrowRight className="h-4 w-4" /></button>
           </div>
-          <InfiniteShortStayGrid limit={8} />
+          <InfiniteShortStayGrid loadMoreMode="button" showSort />
         </section>
 
         <section id="cities" className="bg-[color:var(--brand-strong)] py-16 text-white sm:py-24">
@@ -265,6 +266,8 @@ const HomePage: React.FC<HomePageProps> = ({ onGetStarted, onSignIn, onCitySearc
             ))}
           </div>
         </section>
+
+        <PartnersSection />
 
         <section className="section-shell pb-16 sm:pb-24">
           <div className="grid gap-6 bg-slate-950 px-6 py-10 text-white sm:px-10 sm:py-14 lg:grid-cols-[1fr_auto] lg:items-center">

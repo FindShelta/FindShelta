@@ -19,8 +19,9 @@ import {
   X,
 } from 'lucide-react';
 import { Property } from '../../types';
-import { buildListingWhatsAppUrl } from '../../lib/whatsapp';
+import { buildListingWhatsAppUrl, getListingUrl } from '../../lib/whatsapp';
 import LazyImage from '../common/LazyImage';
+import { trackBookTap } from '../../lib/tracking';
 
 interface PropertyDetailsModalProps {
   property: Property;
@@ -110,7 +111,7 @@ const PropertyDetailsModal: React.FC<PropertyDetailsModalProps> = ({
     const shareData = {
       title: property.title,
       text: `${property.title} — ${formatPrice(property.price, property.type)} in ${property.location}`,
-      url: window.location.href,
+      url: getListingUrl(property.id),
     };
 
     try {
@@ -128,6 +129,7 @@ const PropertyDetailsModal: React.FC<PropertyDetailsModalProps> = ({
 
   const contactHost = () => {
     if (!whatsappUrl) return;
+    trackBookTap(property);
     if (onRequireAuth) {
       onRequireAuth();
       return;

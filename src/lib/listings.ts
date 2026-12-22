@@ -1,4 +1,5 @@
 import { Property } from '../types';
+import { AVAILABLE_CITIES } from './cities';
 
 const PUBLIC_LISTING_BASE_FIELDS = [
   'id',
@@ -69,6 +70,47 @@ export const listingMatchesAvailableCity = (
   });
 };
 
+export const getListingCity = (
+  listing: Pick<ListingRow, 'location_address' | 'location_city' | 'location_state'>
+) => {
+  const location = [listing.location_city, listing.location_address, listing.location_state]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  if (location.includes('calabar') || location.includes('cross river')) return 'Calabar';
+  if (location.includes('abuja') || location.includes('fct') || location.includes('federal capital territory')) return 'Abuja';
+  if (location.includes('enugu')) return 'Enugu';
+  if (location.includes('lagos')) return 'Lagos';
+  return undefined;
+};
+
+export const sortListingsForDiscovery = (properties: Property[]) => {
+  const cityOrder = new Map(AVAILABLE_CITIES.map((city, index) => [city, index]));
+  return [...properties].sort((a, b) => {
+    const priceDifference = a.price - b.price;
+    if (priceDifference !== 0) return priceDifference;
+    return (cityOrder.get(a.city || '') ?? 99) - (cityOrder.get(b.city || '') ?? 99);
+  });
+};
+
+export const interleaveListingsByCity = (properties: Property[]) => {
+  const groups = AVAILABLE_CITIES.map((city) =>
+    sortListingsForDiscovery(properties.filter((property) => property.city === city))
+  );
+  const mixed: Property[] = [];
+  let row = 0;
+
+  while (groups.some((group) => row < group.length)) {
+    groups.forEach((group) => {
+      if (group[row]) mixed.push(group[row]);
+    });
+    row += 1;
+  }
+
+  return mixed;
+};
+
 export interface ListingRow {
   id: string;
   title?: string | null;
@@ -103,6 +145,7 @@ export const mapListingToProperty = (listing: ListingRow): Property => ({
   location:
     listing.location_address ||
     [listing.location_city, listing.location_state || 'Nigeria'].filter(Boolean).join(', '),
+  city: getListingCity(listing),
   bedrooms: listing.bedrooms == null ? undefined : Number(listing.bedrooms),
   bathrooms: listing.bathrooms == null ? undefined : Number(listing.bathrooms),
   amenities: Array.isArray(listing.amenities) ? listing.amenities : [],

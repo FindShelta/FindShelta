@@ -17,6 +17,7 @@ export interface Property {
   currency: string;
   type: 'sale' | 'rent' | 'shortstay';
   location: string;
+  city?: string;
   bedrooms?: number;
   bathrooms?: number;
   amenities: string[];
