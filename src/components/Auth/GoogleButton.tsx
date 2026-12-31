@@ -6,6 +6,7 @@ interface GoogleButtonProps {
 }
 
 const GoogleButton: React.FC<GoogleButtonProps> = ({ onClick, loading = false }) => (
+  <>
   <button type="button" onClick={onClick} disabled={loading} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-xl border-2 border-[color:var(--border)] bg-[color:var(--surface-solid)] px-5 text-base font-extrabold text-[color:var(--text)] transition hover:border-[color:var(--brand)] hover:bg-[color:var(--surface-strong)] disabled:cursor-not-allowed disabled:opacity-60">
     {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
@@ -17,6 +18,8 @@ const GoogleButton: React.FC<GoogleButtonProps> = ({ onClick, loading = false })
     )}
     Continue with Google
   </button>
+  <p className="mt-3 text-center text-xs leading-5 text-[color:var(--text-muted)]">By continuing, you agree to our <a href="/terms" target="_blank" rel="noreferrer" className="font-bold underline">Terms of Service</a>. Read our <a href="/privacy" target="_blank" rel="noreferrer" className="font-bold underline">Privacy Policy</a> to learn how we use your information.</p>
+  </>
 );
 
 export default GoogleButton;

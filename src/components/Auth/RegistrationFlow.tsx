@@ -165,7 +165,7 @@ const RegistrationFlow: React.FC<RegistrationFlowProps> = ({ onBack }) => {
         </button>
       </form>
 
-      <p className="mt-5 text-center text-xs leading-5 text-[color:var(--text-muted)]">By creating an account, you agree to FindShelta’s platform terms and privacy policy.</p>
+      <p className="mt-5 text-center text-xs leading-5 text-[color:var(--text-muted)]">By creating an account, you agree to FindShelta’s <a href="/terms" target="_blank" rel="noreferrer" className="font-bold underline">Terms of Service</a>. Read our <a href="/privacy" target="_blank" rel="noreferrer" className="font-bold underline">Privacy Policy</a>.</p>
     </AuthShell>
   );
 };

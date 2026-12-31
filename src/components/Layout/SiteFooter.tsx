@@ -7,6 +7,10 @@ const SiteFooter: React.FC = () => (
         <FindSheltaLogo size={34} /> FindShelta
       </a>
       <p>Premium short stays across Nigeria.</p>
+      <nav aria-label="Legal" className="flex flex-wrap gap-5 font-semibold">
+        <a href="/privacy" className="hover:underline">Privacy Policy</a>
+        <a href="/terms" className="hover:underline">Terms of Service</a>
+      </nav>
     </div>
   </footer>
 );

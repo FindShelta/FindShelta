@@ -23,6 +23,7 @@ import { getSafeNextPath } from './lib/authNavigation';
 import { captureReferralCode } from './lib/referrals';
 import { initializeMetaPixel, trackMetaPageView } from './lib/metaPixel';
 import PartnerAgentsPage from './components/Partners/PartnerAgentsPage';
+import LegalPage from './components/Legal/LegalPage';
 import './utils/makeAdmin';
 
 const FullScreenLoader: React.FC<{ label?: string }> = ({ label = 'Loading...' }) => (
@@ -140,6 +141,8 @@ function AppRoutes() {
           <Route path="/short-stay-:city" element={<CityLandingPage />} />
           <Route path="/listing/:id" element={<PublicListingPage />} />
           <Route path="/partner-agents" element={<PartnerAgentsPage />} />
+          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+          <Route path="/terms" element={<LegalPage kind="terms" />} />
           <Route path="/login" element={<LoginRoute />} />
           <Route path="/register" element={<RegisterRoute />} />
           <Route path="/verify-email" element={<VerifyEmailRoute />} />
