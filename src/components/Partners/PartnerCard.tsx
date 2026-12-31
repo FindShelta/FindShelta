@@ -9,7 +9,7 @@ const PartnerCard: React.FC<{ partner: PartnerAgent }> = ({ partner }) => {
   return (
     <article className="overflow-hidden border border-[color:var(--border)] bg-[color:var(--surface-solid)]">
       <div className="flex aspect-[4/3] items-center justify-center bg-[linear-gradient(135deg,var(--brand-strong),#2563eb)]">
-        {partner.photoUrl ? <img src={partner.photoUrl} alt={partner.name} className="h-full w-full object-cover" /> : <span className="text-5xl font-extrabold tracking-[-0.06em] text-white">{initials}</span>}
+        {partner.photoUrl ? <img src={partner.photoUrl} alt={partner.name} loading="lazy" className="h-full w-full object-contain" /> : <span className="text-5xl font-extrabold tracking-[-0.06em] text-white">{initials}</span>}
       </div>
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
@@ -19,7 +19,7 @@ const PartnerCard: React.FC<{ partner: PartnerAgent }> = ({ partner }) => {
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><BadgeCheck className="h-3.5 w-3.5" /> Verified</span>
         </div>
-        <p className="mt-4 min-h-10 text-sm leading-5 text-[color:var(--text-muted)]">Areas covered: {partner.areas.slice(0, 3).join(', ') || partner.cities.join(', ')}</p>
+        <p className="mt-4 min-h-10 text-sm leading-5 text-[color:var(--text-muted)]">{partner.areas.length || partner.cities.length ? `Areas covered: ${partner.areas.slice(0, 3).join(', ') || partner.cities.join(', ')}` : 'Contact this partner for locations and availability.'}</p>
         <a href={`https://wa.me/${number}?text=${message}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 bg-emerald-700 px-4 text-sm font-extrabold text-white hover:bg-emerald-800"><MessageCircle className="h-4 w-4" /> Confirm this partner</a>
       </div>
     </article>

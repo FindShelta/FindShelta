@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { publicSupabase } from '../lib/supabase';
 import { getListingCity, ListingRow } from '../lib/listings';
+import { partnerProfiles } from '../data/partnerProfiles';
 
 export interface PartnerAgent {
   id: string;
@@ -15,7 +16,7 @@ export interface PartnerAgent {
 type PartnerListing = Pick<ListingRow, 'id' | 'agent_id' | 'agent_name' | 'agent_whatsapp' | 'location_address' | 'location_city' | 'location_state'>;
 
 const usePartnerAgents = () => {
-  const [partners, setPartners] = useState<PartnerAgent[]>([]);
+  const [partners, setPartners] = useState<PartnerAgent[]>(partnerProfiles);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -48,7 +49,18 @@ const usePartnerAgents = () => {
           existing.listingCount += 1;
           grouped.set(key, existing);
         });
-        setPartners([...grouped.values()].sort((a, b) => b.listingCount - a.listingCount || a.name.localeCompare(b.name)));
+        const normalizePhone = (phone: string) => phone.replace(/\D/g, '').replace(/^0/, '234');
+        const listingPartners = [...grouped.values()];
+        const confirmedPartners = partnerProfiles.map((profile) => ({
+          ...profile,
+          listingCount: listingPartners
+            .filter((partner) => normalizePhone(partner.whatsapp) === normalizePhone(profile.whatsapp))
+            .reduce((total, partner) => total + partner.listingCount, 0),
+        }));
+        const otherPartners = listingPartners
+          .filter((partner) => !partnerProfiles.some((profile) => normalizePhone(profile.whatsapp) === normalizePhone(partner.whatsapp)))
+          .sort((a, b) => b.listingCount - a.listingCount || a.name.localeCompare(b.name));
+        setPartners([...confirmedPartners, ...otherPartners]);
       }
       setLoading(false);
     };
